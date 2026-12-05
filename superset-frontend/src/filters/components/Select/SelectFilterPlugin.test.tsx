@@ -19,6 +19,7 @@
 import { AppSection } from '@superset-ui/core';
 import {
   render,
+  fireEvent,
   screen,
   userEvent,
   waitFor,
@@ -1129,4 +1130,49 @@ test('Clear boolean TRUE value', async () => {
       },
     });
   });
+});
+
+test('bulk paste creates IN conditions for values outside the loaded options', async () => {
+  jest.useRealTimers();
+  const setDataMaskMock = jest.fn();
+  const props = transformProps(
+    selectMultipleProps as unknown as Parameters<typeof transformProps>[0],
+  );
+  render(
+    <SelectFilterPlugin
+      {...props}
+      formData={{
+        ...props.formData,
+        ...selectMultipleProps.formData,
+        viz_type: 'filter_select',
+        height: 20,
+        width: 220,
+      }}
+      appSection={AppSection.Dashboard}
+      isRefreshing={false}
+      setDataMask={setDataMaskMock}
+      showOverflow={false}
+    />,
+    {
+      useRedux: true,
+      initialState: {
+        nativeFilters: { filters: { 'test-filter': { name: 'Test Filter' } } },
+      },
+    },
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Вставить список' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Список значений' }), {
+    target: { value: '00123\n00456' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
+  await waitFor(() =>
+    expect(setDataMaskMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        extraFormData: {
+          filters: [{ col: 'gender', op: 'IN', val: ['00123', '00456'] }],
+        },
+        filterState: expect.objectContaining({ value: ['00123', '00456'] }),
+      }),
+    ),
+  );
 });

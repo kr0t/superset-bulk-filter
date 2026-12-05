@@ -48,6 +48,7 @@ import { FilterBarOrientation } from 'src/dashboard/types';
 import { getDataRecordFormatter, getSelectExtraFormData } from '../../utils';
 import { FilterPluginStyle, StatusMessage } from '../common';
 import { PluginFilterSelectProps, SelectValue } from './types';
+import BulkSelectModal from './BulkSelectModal';
 
 type DataMaskAction =
   | { type: 'ownState'; ownState: JsonObject }
@@ -104,6 +105,11 @@ const StyledSpace = styled(Space)<{
   &.ant-space {
     .ant-space-item {
       width: ${({ inverseSelection }) => (!inverseSelection ? '100%' : 'auto')};
+      min-width: 0;
+    }
+    .ant-space-item:last-child:not(:first-child) {
+      width: auto;
+      flex-shrink: 0;
     }
   }
 `;
@@ -490,6 +496,15 @@ export default function PluginFilterSelect(props: PluginFilterSelectProps) {
     setExcludeFilterValues(value === 'true');
   };
 
+  const bulkKind =
+    datatype === GenericDataType.Numeric
+      ? 'number'
+      : datatype === GenericDataType.Boolean
+        ? 'boolean'
+        : datatype === GenericDataType.Temporal
+          ? 'date'
+          : 'text';
+
   return (
     <FilterPluginStyle height={height} width={width}>
       <FormItem
@@ -544,6 +559,14 @@ export default function PluginFilterSelect(props: PluginFilterSelectProps) {
             onOpenChange={setFilterActive}
             className="select-container"
           />
+          {multiSelect && appSection !== AppSection.FilterConfigModal && (
+            <BulkSelectModal
+              current={filterState.value || []}
+              kind={bulkKind}
+              disabled={isDisabled || isRefreshing}
+              onApply={handleChange}
+            />
+          )}
         </StyledSpace>
       </FormItem>
     </FilterPluginStyle>

@@ -46,3 +46,6 @@ superset/static/assets/
 superset-websocket/dist/
 venv
 .venv
+
+# Local bulk filter demo credentials
+demo/bulk-filter/.env

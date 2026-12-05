@@ -135,3 +135,6 @@ CLAUDE.local.md
 .env.local
 PROJECT.md
 *.code-workspace
+
+# Local bulk filter demo credentials
+demo/bulk-filter/.env

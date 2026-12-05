@@ -18,7 +18,7 @@
  */
 import { useState } from 'react';
 import { t } from '@superset-ui/core';
-import { Button, Input, Modal } from '@superset-ui/core/components';
+import { Button, Checkbox, Input, Modal } from '@superset-ui/core/components';
 import {
   BulkKind,
   BulkValue,
@@ -47,7 +47,7 @@ export default function BulkSelectModal({
   let error = '';
   try {
     const parsed = parseBulkValues(text, kind);
-    count = parsed.count;
+    ({ count } = parsed);
     unique = parsed.values.length;
     values = mergeBulkValues(parsed.values, current, append);
   } catch (reason) {
@@ -99,14 +99,12 @@ export default function BulkSelectModal({
           value={text}
           onChange={event => setText(event.target.value)}
         />
-        <label>
-          <input
-            type="checkbox"
-            checked={append}
-            onChange={event => setAppend(event.target.checked)}
-          />{' '}
+        <Checkbox
+          checked={append}
+          onChange={event => setAppend(event.target.checked)}
+        >
           {t('Добавить к выбранным (иначе заменить)')}
-        </label>
+        </Checkbox>
         <p aria-live="polite">
           {t(
             'Строк: %s; уникальных: %s; итоговый выбор: %s',

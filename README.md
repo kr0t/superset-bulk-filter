@@ -1,3 +1,101 @@
+# Superset Bulk Filter
+
+**Paste up to 100 values into any multi-select native filter.**
+
+[Русская документация](README.ru.md) · [Demo video](https://github.com/kr0t/superset-bulk-filter/releases/download/bulk-filter-demo-v1/bulk-filter-demo.mp4) · [Changes from Apache 6.0.1rc1](https://github.com/kr0t/superset-bulk-filter/compare/6.0.1rc1...feat/bulk-filter)
+
+This community fork of Apache Superset is based on **6.0.1rc1**
+(`30e854f551b382e636c9fb442300860ca4b19bb9`). It is not an Apache release.
+The feature's interface is currently in Russian; documentation is bilingual.
+
+[![Watch the real browser demonstration](demo/bulk-filter/media/preview.png)](https://github.com/kr0t/superset-bulk-filter/releases/download/bulk-filter-demo-v1/bulk-filter-demo.mp4)
+
+## What it does
+
+Click **Вставить список** (Paste list) next to a multi-select filter. Paste one
+value per line from Excel or a text file, review the counts, and click
+**Готово** (Done). Apply the dashboard filters as usual.
+
+- Replace the selection, or append to it using the checkbox.
+- Remove blank lines and duplicates; enforce **100 unique values in the final selection**.
+- Preserve leading zeros, punctuation and internal spaces in text identifiers.
+- Accept values outside the currently loaded dropdown options.
+- Keep native filter scope, cascading dependencies and IN/NOT IN behavior.
+- Validate numeric, boolean and date inputs. Numbers use a decimal point;
+  booleans accept true/false/1/0; dates accept YYYY-MM-DD (UTC midnight).
+
+Single-select, time-range and numeric-range filters are unchanged. Timestamp
+values with a time component and file upload are not implemented. Values are
+not checked for existence in the database; unmatched inputs produce no rows.
+This is filtering, not a reconciliation report of missing values.
+
+## Try it locally
+
+Requirements: Docker with Buildx and Compose, Python 3, internet access for the
+first build. Allow at least 12 GB VM memory when other services are running.
+The image is built for your Docker host architecture; ARM64 has been verified.
+
+```bash
+git clone --branch feat/bulk-filter https://github.com/kr0t/superset-bulk-filter.git
+cd superset-bulk-filter
+./demo/bulk-filter/demo.sh build
+./demo/bulk-filter/demo.sh up
+./demo/bulk-filter/demo.sh credentials
+```
+
+Open http://localhost:8090/superset/dashboard/bulk-search-demo/ and sign in with
+the printed viewer credentials. The example uses its own Compose project and
+new database volumes. Do not reuse a metadata DB from a newer Superset version.
+Local passwords are generated into an ignored `.env` file and preserved on restart.
+
+1. With no filter, the dashboard shows **1000** synthetic rows.
+2. Paste all 20 values from [`inn-20.txt`](demo/bulk-filter/inn-20.txt) into the INN filter.
+3. Click Done and apply filters: **2** rows remain (IDs **17** and **842**).
+4. Clear and apply the filter to return to 1000 rows. The other 18 inputs are deliberately absent.
+
+```bash
+./demo/bulk-filter/demo.sh check  # verify viewer access and the 1000 → 2 result through the API
+./demo/bulk-filter/demo.sh logs
+./demo/bulk-filter/demo.sh down   # stop the example; keep its data volumes
+```
+
+Set `DEMO_PORT` consistently on each command if 8090 is occupied. No Docker image
+is published by this repository; build it locally with the command above.
+
+## Implementation
+
+The shared `SelectFilterPlugin` renders `BulkSelectModal` only for multi-select
+filters outside the filter configuration dialog. `bulkValues.ts` parses typed
+values and merges the selection. Confirmation calls the existing `handleChange`
+→ `updateDataMask` → `getSelectExtraFormData` → `setDataMask` flow; it does not
+construct SQL or modify database permissions. There are no backend API changes.
+
+The component and parser live in
+[`superset-frontend/src/filters/components/Select`](superset-frontend/src/filters/components/Select).
+Input errors disable confirmation; cancellation leaves the selection unchanged.
+Other active filters continue to constrain results. This is a source modification,
+not a plugin that can be installed from the Superset administration UI.
+
+## Build and verification
+
+[`demo/bulk-filter/Dockerfile`](demo/bulk-filter/Dockerfile) uses the upstream
+multi-stage build, runs the three relevant Jest suites before webpack, and adds
+the PostgreSQL driver. Browser downloads during npm installation are disabled.
+The webpack configuration runs CSS/JS minification with one worker each to lower
+peak memory use; larger datasets do not require a different frontend build.
+
+Verified: **29 Jest tests**, production webpack with TypeScript checking, image
+startup and `/health`, plus the standalone demo under the read-only viewer.
+The attached video records the actual UI. Backend/frontend are from the same
+release tag. Rebase and rerun these checks when upgrading Superset.
+
+## Upstream project and license
+
+Apache License 2.0; upstream LICENSE, NOTICE and source history are retained.
+The original Apache Superset README follows.
+
+---
+
 <!--
 Licensed to the Apache Software Foundation (ASF) under one
 or more contributor license agreements.  See the NOTICE file

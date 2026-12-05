@@ -1,0 +1,81 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements. See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership. The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License. You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied. See the License for the
+# specific language governing permissions and limitations
+# under the License.
+name: superset-bulk-filter-demo
+x-app: &app
+  image: superset-custom:6.0.1rc1-bulk-select-v1
+  pull_policy: never
+  env_file: .env
+  environment:
+    SUPERSET_CONFIG_PATH: /app/superset_config.py
+    SUPERSET_ENV: production
+    FLASK_APP: superset.app:create_app()
+    SCARF_ANALYTICS: "false"
+  volumes:
+    - superset_home:/app/superset_home
+    - ./scripts:/app/demo:ro
+    - ./superset_config.py:/app/superset_config.py:ro
+services:
+  postgres:
+    image: postgres:17-bookworm
+    env_file: .env
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sh:/docker-entrypoint-initdb.d/10-demo.sh:ro
+      - ./db/bootstrap.sql:/pilot/bootstrap.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres"]
+      interval: 3s
+      retries: 30
+  seed:
+    image: postgres:17-bookworm
+    env_file: .env
+    environment:
+      PGHOST: postgres
+      PGDATABASE: analytics
+      PGUSER: analytics_owner
+    entrypoint: [/bin/sh, -ec]
+    command: ['export PGPASSWORD="$$ANALYTICS_OWNER_PASSWORD"; psql -v ON_ERROR_STOP=1 -f /demo/seed.sql']
+    volumes:
+      - ./db:/demo:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+  init:
+    <<: *app
+    entrypoint: [/bin/sh, -ec]
+    command: ['superset db upgrade && superset init && python /app/demo/bootstrap.py']
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+  superset:
+    <<: *app
+    command: [gunicorn, --bind=0.0.0.0:8088, --workers=1, --worker-class=gthread, --threads=4, --timeout=120, 'superset.app:create_app()']
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8090}:8088"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health', timeout=5)"]
+      interval: 5s
+      retries: 30
+volumes:
+  postgres_data:
+  superset_home:

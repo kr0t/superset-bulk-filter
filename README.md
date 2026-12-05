@@ -8,6 +8,12 @@ This community fork of Apache Superset is based on **6.0.1rc1**
 (`30e854f551b382e636c9fb442300860ca4b19bb9`). It is not an Apache release.
 The feature's interface is currently in Russian; documentation is bilingual.
 
+
+
+https://github.com/user-attachments/assets/97716ff3-dc95-4340-b0e5-0cbacccdce5f
+
+
+
 [![Watch the real browser demonstration](demo/bulk-filter/media/preview.png)](https://github.com/kr0t/superset-bulk-filter/releases/download/bulk-filter-demo-v1/bulk-filter-demo.mp4)
 
 ## What it does
